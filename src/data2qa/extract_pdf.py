@@ -54,9 +54,7 @@ def extract_pdf(pdf_path: Path, cfg: Config) -> list[dict]:
                     page_no,
                     len(text),
                 )
-                text = _ocr_page(
-                    page, cfg.extract.ocr_dpi, cfg.extract.ocr_lang
-                ).strip()
+                text = _ocr_page(page, cfg.extract.ocr_dpi, cfg.extract.ocr_lang).strip()
                 ocr_used = True
             records.append(
                 {
@@ -68,9 +66,7 @@ def extract_pdf(pdf_path: Path, cfg: Config) -> list[dict]:
                     "n_chars": len(text),
                 }
             )
-    log.info(
-        "Extracted %d pages from %s (doc_id=%s)", len(records), pdf_path.name, doc_id
-    )
+    log.info("Extracted %d pages from %s (doc_id=%s)", len(records), pdf_path.name, doc_id)
     return records
 
 

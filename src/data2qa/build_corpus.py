@@ -46,9 +46,7 @@ def main() -> None:
         parts, offsets, cursor = [], [], 0
         for p in pages:
             norm = normalize(p["text"])
-            offsets.append(
-                {"page": p["page"], "start": cursor, "end": cursor + len(norm)}
-            )
+            offsets.append({"page": p["page"], "start": cursor, "end": cursor + len(norm)})
             parts.append(norm)
             cursor += len(norm) + 2  # account for the "\n\n" join
         full_text = "\n\n".join(parts)
