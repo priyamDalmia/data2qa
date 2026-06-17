@@ -17,9 +17,41 @@ models accept images; the per-provider message shape is handled here.
 
 from __future__ import annotations
 
+import logging
 import os
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import Any
+
+_log = logging.getLogger(__name__)
 
 from .config import Config
+
+
+@dataclass
+class LLMMessage:
+    role: str  # "system" | "user" | "assistant"
+    content: str
+    images: list[str] = field(default_factory=list)  # paths or data URLs (Phase 2)
+
+
+@dataclass
+class LLMResponse:
+    text: str
+    usage: dict[str, Any] | None = None
+    raw: Any = None
+
+
+class LLMBackend(ABC):
+    @abstractmethod
+    def complete(
+        self,
+        messages: list[LLMMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 1024,
+        json_mode: bool = False,
+    ) -> LLMResponse: ...
 
 
 def _client(cfg: Config):

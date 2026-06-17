@@ -48,10 +48,10 @@ class ChunkingConfig:
 @dataclass
 class EmbeddingConfig:
     backend: str = "local"  # "local" | "openai"
-    # model: str = "BAAI/bge-small-en-v1.5"
-    # batch_size: int = 64
-    # # Instruction prepended to queries only (BGE-style). Empty to disable.
-    # query_instruction: str = "Represent this sentence for searching relevant passages: "
+    model: str = "BAAI/bge-small-en-v1.5"
+    batch_size: int = 64
+    # Instruction prepended to queries only (BGE-style). Empty to disable.
+    query_instruction: str = "Represent this sentence for searching relevant passages: "
 
 
 @dataclass
@@ -89,7 +89,8 @@ class ExperimentConfig:
     limit: int | None = None
     seed: int = 0
     paths: PathsConfig = field(default_factory=PathsConfig)
-
+    hf: HFConfig = field(default_factory=HFConfig)
+    embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)
     chunking: ChunkingConfig = field(default_factory=ChunkingConfig)
 

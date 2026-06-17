@@ -8,17 +8,27 @@ Kept as three stages so generation and judging can be re-run independently:
 
 from __future__ import annotations
 
+import json
 import logging
+import time
+from pathlib import Path
+
 from data2qa.utils import setup_logging
+
+from .chunking import Chunk, make_chunker
 from .config import ExperimentConfig
-from .data import load_qa, QAItem
+from .data import QAItem, load_qa
+from .embedding import make_embedding_backend
 from .parsing import PageText, parse_chunks
-from .chunking import make_chunker, Chunk
+from .retrieval import VectorIndex
 
 setup_logging()
 _log = logging.getLogger(__name__)
 
 
+# --------------------------------------------------------------------------- #
+# Stage 1: build the index
+# --------------------------------------------------------------------------- #
 def _scope_doc_ids(cfg: ExperimentConfig, qa: list[QAItem]) -> set[str] | None:
     if cfg.retrieval.corpus_scope == "full":
         return None  # all PDFs in pdf_dir
@@ -75,3 +85,72 @@ def build_index(cfg: ExperimentConfig) -> None:
             "corpus_scope": cfg.retrieval.corpus_scope,
         },
     )
+
+
+# --------------------------------------------------------------------------- #
+# Stage 2: run predictions (retrieve + generate)
+# --------------------------------------------------------------------------- #
+def _run_dir(cfg: ExperimentConfig) -> Path:
+    d = Path(cfg.paths.runs_dir) / cfg.name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def run_predictions(cfg: ExperimentConfig) -> None:
+    qa = load_qa(
+        cfg.domain,
+        cfg.paths.qa_path or None,
+        limit=cfg.limit,
+    )
+    index = VectorIndex.load(cfg.paths.index_dir)
+    embedder = make_embedding_backend(
+        cfg.embedding.backend, cfg.embedding.model, cfg.embedding.query_instruction
+    )
+    retriever = TextRetriever(index, embedder)
+    llm = make_llm_backend(cfg.llm.backend, cfg.llm.model)
+    pipe = TextRAGPipeline(
+        retriever,
+        llm,
+        top_k=cfg.retrieval.top_k,
+        temperature=cfg.llm.temperature,
+        max_tokens=cfg.llm.max_tokens,
+    )
+
+    run_dir = _run_dir(cfg)
+    cfg.save_yaml(run_dir / "config.yaml")
+    pred_path = run_dir / "predictions.jsonl"
+
+    t0 = time.time()
+    cfg.save_time(run_dir / "config.yaml")
+    pred_path = run_dir / "predictions.jsonl"
+
+    t0 = time.time()
+
+    with open(pred_path, "w") as f:
+        for i, item in enumerate(qa, 1):
+            res = pipe.run(item)
+            rec = {
+                "qid": item.qid,
+                "question": item.question,
+                "question_type": item.question_type,
+                "answer_type": item.answer_type,
+                "domain": item.domain,
+                "gold": item.answer,
+                "response": res.response,
+                "gt_pages": [[r.doc_id, r.page] for r in item.gt_pages],
+                "retrieved": [
+                    {
+                        "chunk_id": r.chunk_id,
+                        "doc_id": r.doc_id,
+                        "pages": list(r.pages),
+                        "score": r.score,
+                    }
+                    for r in res.retrieved
+                ],
+                "usage": res.usage,
+            }
+            f.write(json.dumps(rec) + "\n")
+            if i % 20 == 0:
+                _log.info("Processed %d/%d QA items (%.1f%%)", i, len(qa), i / len(qa) * 100)
+    _log.info("Finished predictions in %.1f minutes: %s", (time.time() - t0) / 60, pred_path)
+    return pred_path
