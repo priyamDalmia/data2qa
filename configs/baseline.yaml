@@ -1,0 +1,35 @@
+# Local embeddings (fast, offline) for retrieval + OpenAI for generation/judging.
+name: energy_text_baseline
+domain: energy
+modality: text
+limit: null          # set to e.g. 20 for a quick smoke test
+seed: 0
+ 
+paths:
+  # Point pdf_dir at the extracted energy PDFs (energy_pdfs.tar.gz -> .../energy/*.pdf).
+  pdf_dir: data/raw/energy
+  qa_path: ""        # empty -> load from HuggingFace split below
+  index_dir: benchmarks/energy_text_index
+  runs_dir: outputs/runs
+
+hf:
+  repo_id: Salesforce/UniDoc-Bench
+  split: energy
+
+chunking:
+  strategy: page   # "window" (word sliding window) or "page"
+  chunk_size: 220
+  chunk_overlap: 40
+  min_chunk_chars: 40
+
+embedding:
+  backend: local                       # switch to "openai" + text-embedding-3-small to match the paper
+  model: BAAI/bge-small-en-v1.5
+  batch_size: 64
+  query_instruction: "Represent this sentence for searching relevant passages: "
+
+# llm:
+#   backend: openai
+#   model: gpt-4.1                        # paper uses GPT-4.1 for the text RAG generator
+#   temperature: 0.0
+#   max_tokens: 1024
