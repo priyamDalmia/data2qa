@@ -16,6 +16,8 @@ dependencies = [
     "dvc>=3.50",            # data + experiment versioning
     "openai>=1.40",         # default LLM/VLM provider (also used for OpenRouter)
     "python-dotenv>=1.0",   # load secrets from a local .env (ANTHROPIC_API_KEY, HF_TOKEN)
+    "datasets>=5.0.0",
+    "matplotlib>=3.11.0",
 ]
 
 [project.optional-dependencies]

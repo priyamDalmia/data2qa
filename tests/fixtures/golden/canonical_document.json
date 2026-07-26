@@ -1,0 +1,109 @@
+{
+  "document_id": "doc_demo_pump_manual",
+  "source_filename": "demo_pump_manual.pdf",
+  "source_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "language": "en",
+  "page_count": 2,
+  "extractor_name": "manual-golden-fixture",
+  "extractor_version": "1",
+  "extraction_config_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "product_family": "industrial-pump",
+  "product_model": "DP-100",
+  "manufacturer": "Example Industrial",
+  "document_version": "1.0",
+  "licence": "fixture-only",
+  "elements": [
+    {
+      "element_id": "el_title",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 1,
+      "element_type": "title",
+      "text": "DP-100 Pump Troubleshooting",
+      "cleaned_text": "DP-100 Pump Troubleshooting",
+      "heading_path": [],
+      "reading_order": 0,
+      "parent_element_id": null,
+      "bounding_box": null,
+      "confidence": 1.0
+    },
+    {
+      "element_id": "el_heading",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 1,
+      "element_type": "heading",
+      "text": "Motor does not start",
+      "cleaned_text": "Motor does not start",
+      "heading_path": [
+        "Troubleshooting"
+      ],
+      "reading_order": 1,
+      "parent_element_id": null,
+      "bounding_box": null,
+      "confidence": 1.0
+    },
+    {
+      "element_id": "el_symptom",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 1,
+      "element_type": "paragraph",
+      "text": "Symptom: the motor does not rotate when the start command is issued.",
+      "cleaned_text": "Symptom: the motor does not rotate when the start command is issued.",
+      "heading_path": [
+        "Troubleshooting",
+        "Motor does not start"
+      ],
+      "reading_order": 2,
+      "parent_element_id": "el_heading",
+      "bounding_box": null,
+      "confidence": 1.0
+    },
+    {
+      "element_id": "el_cause",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 1,
+      "element_type": "paragraph",
+      "text": "Possible cause: the mains power supply is disconnected.",
+      "cleaned_text": "Possible cause: the mains power supply is disconnected.",
+      "heading_path": [
+        "Troubleshooting",
+        "Motor does not start"
+      ],
+      "reading_order": 3,
+      "parent_element_id": "el_heading",
+      "bounding_box": null,
+      "confidence": 1.0
+    },
+    {
+      "element_id": "el_warning",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 2,
+      "element_type": "warning",
+      "text": "Disconnect and isolate the power supply before inspecting electrical connections.",
+      "cleaned_text": "Disconnect and isolate the power supply before inspecting electrical connections.",
+      "heading_path": [
+        "Troubleshooting",
+        "Motor does not start"
+      ],
+      "reading_order": 4,
+      "parent_element_id": "el_heading",
+      "bounding_box": null,
+      "confidence": 1.0
+    },
+    {
+      "element_id": "el_action",
+      "document_id": "doc_demo_pump_manual",
+      "page_number": 2,
+      "element_type": "procedure_step",
+      "text": "Verify the mains connection and reconnect the power supply if it is disconnected.",
+      "cleaned_text": "Verify the mains connection and reconnect the power supply if it is disconnected.",
+      "heading_path": [
+        "Troubleshooting",
+        "Motor does not start"
+      ],
+      "reading_order": 5,
+      "parent_element_id": "el_heading",
+      "bounding_box": null,
+      "confidence": 1.0
+    }
+  ]
+}

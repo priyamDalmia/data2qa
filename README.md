@@ -1,31 +1,43 @@
-# data2qa
+# data2qa-factory
 
-A **minimal, reproducible** pipeline that turns domain PDFs into a chunked corpus and runs retrieval-augmented QA over it.
+Research pipeline for producing traceable synthetic QA datasets from industrial maintenance related documents (like product manuals, trobuleshooting manuals, FEMA, etc).
 
-1. Pipeline 1  - 
+## Current scope
 
-```
-PDFs  →  extract  →  corpus  →  chunk  →  QA over chunks
-                                            ↑
-                        every answer records the chunk_ids it used  ──►  future benchmark items
-```
+The first implementation establishes:
 
-2. Pipeline 2 - 
+- canonical document models;
+- source provenance;
+- a manually inspected golden fixture;
+- schema validation;
+- one verification command.
 
-```
-images →  summarize  →  QA over summary 
-```
+It deliberately excludes OCR, LLM calls, graph construction, Ragas, dataset publication, and training.
 
-
-## 1. Quickstart
+## Setup
 
 ```bash
-# 1. Environment (uv is fast and gives a lockfile; venv+pip works too)
-uv sync
-
-# check the dvc.yaml 
-# 2. Run the whole pipeline reproducibly
-dvc repro
-
-
+uv sync --extra dev
+uv run pytest
+uv run data2qa validate-fixture tests/fixtures/golden/canonical_document.json
 ```
+
+## Commands
+
+```bash
+make test
+make check
+make validate-fixture
+```
+
+## Workflow
+
+1. Read `DESIGN.md`.
+2. Read `TASK.md`.
+3. Plan before editing.
+4. Implement one testable slice.
+5. Run verification commands.
+6. Record meaningful experiments in `EXPERIMENTS.md`.
+7. Commit a known-good state.
+
+See `docs/WORKFLOW.md`.

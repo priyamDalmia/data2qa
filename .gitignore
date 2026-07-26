@@ -41,3 +41,7 @@ scratch/
 # IDE/editor
 .vscode/
 .idea/
+
+
+# data folder
+data/
