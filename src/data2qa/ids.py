@@ -4,17 +4,23 @@ Lineage backbone: IDs are derived from content (SHA-256), so identical inputs ge
 identical IDs across machines and runs, and every derived record is self-describing
 about where it came from:
 
-    document_id = doc_<sha12 of source hash>
+    document_id = doc_<first 16 hex of source SHA-256>
     element_id  = <document_id>::e<NNNN>_<sha8 of text>
     chunk_id    = <document_id>::c<NNNN>
 
 These are pure helpers. The golden fixture keeps its hand-authored IDs; this module
-provides the derivation capability for real ingestion in later milestones.
+provides the derivation capability for real ingestion and source registration.
 """
 
 from __future__ import annotations
 
 import hashlib
+from pathlib import Path
+
+# Number of source-hash hex characters embedded in a document id. Registry and
+# canonical documents share this so a registered source and its canonical form
+# derive the same id from the same bytes.
+_DOCUMENT_ID_HEX_LEN = 16
 
 
 def sha256_text(text: str) -> str:
@@ -22,9 +28,18 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def sha256_file(path: str | Path, chunk_bytes: int = 1 << 20) -> str:
+    """Hex SHA-256 of a file, read in blocks so large files are never fully buffered."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(chunk_bytes), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def document_id(source_hash: str) -> str:
     """Derive a stable document id from the source SHA-256 hash."""
-    return f"doc_{source_hash[:12]}"
+    return f"doc_{source_hash[:_DOCUMENT_ID_HEX_LEN]}"
 
 
 def element_id(document_id: str, reading_order: int, text: str) -> str:

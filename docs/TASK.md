@@ -1,43 +1,52 @@
-# Current Task — M0-S1 Canonical Provenance Slice
+# Current Task — M0-S2 Source Registry and Rights Metadata
 
 **Status:** Ready
-**Milestone:** 0 — protocol and scaffolding
-**Iteration:** 1
+**Milestone:** 0 — research protocol and scaffolding
+**Depends on:** M0-S1 Canonical Provenance Slice
+**Target duration:** One small implementation iteration
 
 ## Objective
 
-Create the smallest executable foundation:
+The goal is to create the first PDF paser (go from soruce to a canonical document, with the extracted content).
 
 ```text
-golden canonical JSON -> Pydantic validation -> deterministic summary
+manual file + explicit metadate
+    -> pre-steps (provenance management)
+    -> extracted content (for chunking and further use)
 ```
+
+## Scope
+
+- Add Docling behind a `DocumentConverter` adapter.
+- Pin the resolved Docling version in `uv.lock`.
+- Read a source record from the manifest.
+- Produce:
+  - `canonical_document.json`;
+  - human-readable Markdown;
+  - resolved run configuration;
+  - extraction report;
+  - run manifest.
+- Record extractor name, version, source hash, configuration hash, and page provenance.
+- Support one PDF at a time.
+- Standard extraction first; OCR is a configurable fallback.
 
 ## Acceptance criteria
 
-- [ ] A canonical document model validates document metadata, elements, and provenance.
-- [ ] Document, element, and chunk identifiers can be derived deterministically.
-- [ ] A golden troubleshooting fixture exists under `tests/fixtures/golden/`.
-- [ ] The CLI validates the fixture and prints document ID, element count, and page count.
-- [ ] Tests cover deterministic IDs, invalid page references, and valid fixture loading.
-- [ ] No OCR, model API, graph, generation, or publishing dependency is introduced.
-- [ ] `uv run pytest` passes.
-- [ ] `uv run data2qa validate-fixture tests/fixtures/golden/canonical_document.json` succeeds.
+- [ ] One registered manual converts through a CLI command.
+- [ ] Output validates against `CanonicalDocument`.
+- [ ] Every element has a source page.
+- [ ] Original and cleaned text remain separate.
+- [ ] Re-running unchanged input/config produces equivalent semantic output.
+- [ ] Failure produces a non-zero exit and diagnostic report.
+- [ ] Docling imports exist only inside the adapter boundary.
+- [ ] No chunking or QA generation is added.
 
-## Out of scope
+## Suggested CLI
 
-- PDF extraction.
-- Docling integration.
-- Chunking.
-- QA generation.
-- Ontology extraction.
-- RDF serialisation.
-- Ragas.
-- Remote services.
-- Dataset release.
+```bash
+uv run data2qa ingest   --manifest data/source_manifest.json   --document-id <id>   --config configs/ingestion/default.yaml
+```
 
-## Design questions to record, not solve
+## Exit gate
 
-- Which fields are mandatory for all manuals?
-- How should bounding boxes be normalised?
-- How should tables and merged cells be represented?
-- Should element IDs include extractor version?
+One legally usable, representative manual is converted and manually inspected.

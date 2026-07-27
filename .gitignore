@@ -45,3 +45,6 @@ scratch/
 
 # data folder
 data/
+
+# generated run outputs (manifests, datasets) — never commit
+outputs/

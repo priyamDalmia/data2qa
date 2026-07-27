@@ -1,10 +1,9 @@
-# config/logging.yaml DEFAULT
-# This is a simple logging setup for the Python logging.config.dictConfig functions
-# We initliaze the handlers, formatters and levels here.
+# Logging configuration applied via logging.config.dictConfig (see src/data2qa/utils.py).
+# Console logs go to stderr; full DEBUG logs go to a rotating file. stdout is left
+# clean so command output stays machine-readable.
 
 version: 1
-disable_exisiting_loggers: false
-
+disable_existing_loggers: false
 
 formatters:
   simple:
@@ -13,7 +12,7 @@ formatters:
 
   detailed:
     format: '%(asctime)s %(module)-15s %(levelname)-7s %(message)s'
-    datefmt: '>%m-%d %H:%M:%S'
+    datefmt: '%Y-%m-%d %H:%M:%S'
 
 handlers:
   stderr:
@@ -24,7 +23,7 @@ handlers:
 
   stdout:
     class: logging.StreamHandler
-    level: DEBUG
+    level: INFO
     formatter: detailed
     stream: ext://sys.stdout
 
@@ -33,7 +32,7 @@ handlers:
     level: DEBUG
     formatter: detailed
     filename: logs/stdout.log
-    maxBytes: 10000
+    maxBytes: 1000000
     backupCount: 3
 
   file-stderr:
@@ -41,20 +40,14 @@ handlers:
     level: WARNING
     formatter: detailed
     filename: logs/error.log
-    maxBytes: 10000
+    maxBytes: 1000000
     backupCount: 3
 
-loggers:
-  root:
-    level: DEBUG
-    propogate: True
-    handlers:
+# Default root handlers keep stdout clean (console -> stderr, full logs -> file).
+# The `stdout` handler is defined above for opt-in via setup_logging(overrides=...).
+root:
+  level: DEBUG
+  handlers:
     - stderr
-    - stdout
-    - file-stderr
     - file-stdout
-
-
-# setup other logging ahndlers appropriately
-# loggers:
-#   app_name:
+    - file-stderr

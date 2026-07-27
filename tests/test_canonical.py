@@ -59,6 +59,6 @@ def test_deterministic_ids() -> None:
 
 
 def test_derived_ids_have_expected_shape() -> None:
-    assert document_id("a" * 64) == "doc_aaaaaaaaaaaa"
+    assert document_id("a" * 64) == "doc_aaaaaaaaaaaaaaaa"
     assert chunk_id("doc_x", 7) == "doc_x::c0007"
     assert element_id("doc_x", 3, "hello").startswith("doc_x::e0003_")
