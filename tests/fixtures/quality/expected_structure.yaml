@@ -1,0 +1,22 @@
+# Expected structural assertions for the golden ingestion regression (M1-S2).
+#
+# These are TOLERANT checks: presence, counts, and substrings — never exact character
+# matches — so they survive non-semantic extraction differences but fail when a critical
+# warning, note, procedure, or table disappears. Tune the numbers to the real golden PDF.
+
+min_pages: 2
+min_warnings: 1
+min_notes: 1
+min_tables: 1
+min_procedure_steps: 3
+
+required_element_types:
+  - title
+  - section_header
+  - table
+
+# Substrings that must survive extraction somewhere in the document text. Fill these in
+# from the chosen golden PDF (e.g. a distinctive warning phrase or table cell value).
+required_phrases: []
+
+require_page_transition: true

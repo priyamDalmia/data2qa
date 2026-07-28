@@ -16,6 +16,9 @@ pipeline:
 output:
   root: outputs/ingest     # a per-document subdirectory is created under here
 
+quality:
+  low_text_density_min_chars: 200  # pages below this many characters are flagged
+
 
 # schema_version: "1"
 

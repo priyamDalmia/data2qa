@@ -1,16 +1,8 @@
-# Task Roadmap
+# Data2QA Research Roadmap
 
-**Rule:** Only the root `TASK.md` is active. This file is a backlog and sequencing guide.
-
-## Current state
-
-M0-S1 is complete:
-
-```text
-golden canonical JSON -> Pydantic validation -> deterministic summary
-```
-
-## Near-term path
+Current phase: Milestone 1 — Ingestion and corpus construction
+Current status: M1-S1 complete
+Next task: M1-S2 — Ingestion quality gate and golden regression
 
 | ID | Task | Main output | New external dependency | Exit gate |
 |---|---|---|---|---|

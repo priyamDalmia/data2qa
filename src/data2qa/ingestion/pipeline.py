@@ -26,6 +26,7 @@ from data2qa.canonical import BoundingBox, CanonicalDocument, Element
 from data2qa.ids import element_id, sha256_file
 from data2qa.ingestion.adapter import DoclingConverter, ExtractionResult, SourceConverter
 from data2qa.ingestion.config import IngestionConfig
+from data2qa.ingestion.quality import QualityReport, build_quality_report
 from data2qa.source_registry import (
     SourceDocument,
     SourceManifest,
@@ -83,9 +84,10 @@ def ingest_document(
 
     output_dir = Path(config.output.root) / document_id
     report = _extraction_report(document, extraction, config)
+    quality = build_quality_report(document, config.quality)
     run_manifest = _run_manifest(record, extraction, config, manifest, output_dir)
 
-    _write_outputs(output_dir, document, extraction, config, report, run_manifest)
+    _write_outputs(output_dir, document, extraction, config, report, quality, run_manifest)
     log.info("wrote ingestion outputs to %s", output_dir)
     return IngestResult(document, output_dir, report, run_manifest)
 
@@ -186,6 +188,7 @@ def _write_outputs(
     extraction: ExtractionResult,
     config: IngestionConfig,
     report: dict,
+    quality: QualityReport,
     run_manifest: dict,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -195,6 +198,7 @@ def _write_outputs(
         yaml.safe_dump(config.resolved(), sort_keys=True), encoding="utf-8"
     )
     _write_json(output_dir / "extraction_report.json", report)
+    _write_json(output_dir / "quality_report.json", quality.model_dump(mode="json"))
     _write_json(output_dir / "run_manifest.json", run_manifest)
 
 

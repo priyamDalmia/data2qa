@@ -14,6 +14,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from data2qa.ids import sha256_text
+from data2qa.ingestion.quality import QualityThresholds
 
 
 class ExtractorCfg(BaseModel):
@@ -43,6 +44,7 @@ class IngestionConfig(BaseModel):
     extractor: ExtractorCfg = Field(default_factory=ExtractorCfg)
     pipeline: PipelineCfg = Field(default_factory=PipelineCfg)
     output: OutputCfg = Field(default_factory=OutputCfg)
+    quality: QualityThresholds = Field(default_factory=QualityThresholds)
 
     def resolved(self) -> dict:
         """The fully resolved configuration as a plain, JSON-serialisable dict."""

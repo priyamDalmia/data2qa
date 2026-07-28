@@ -12,6 +12,11 @@ from pydantic import ValidationError
 from data2qa.canonical import load_canonical_document
 from data2qa.ingestion.config import load_ingestion_config
 from data2qa.ingestion.pipeline import IngestionError, ingest_document
+from data2qa.ingestion.quality import (
+    build_quality_report,
+    check_expected_structure,
+    load_expected_structure,
+)
 from data2qa.source_registry import (
     load_manifest,
     manifest_content_hash,
@@ -75,6 +80,43 @@ def _ingest(manifest: str, document_id: str, source_root: str, config_path: str)
     print(f"Element count: {len(result.document.elements)}")
     print(f"Page count: {result.document.page_count}")
     print(f"Output: {result.output_dir}")
+    return 0
+
+
+def _quality_report(path: str, out: str | None, config_path: str, expected: str | None) -> int:
+    try:
+        document = load_canonical_document(path)
+        thresholds = load_ingestion_config(config_path).quality
+    except _LOAD_ERRORS as error:
+        print(f"Error reading {path}: {error}", file=sys.stderr)
+        return 1
+
+    report = build_quality_report(document, thresholds)
+    text = json.dumps(report.model_dump(mode="json"), indent=2, ensure_ascii=False, sort_keys=True)
+    if out:
+        out_path = Path(out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text + "\n", encoding="utf-8")
+        print(f"Wrote quality report: {out}")
+    else:
+        print(text)
+
+    if not expected:
+        return 0
+
+    try:
+        spec = load_expected_structure(expected)
+    except _LOAD_ERRORS as error:
+        print(f"Error reading {expected}: {error}", file=sys.stderr)
+        return 1
+
+    failures = check_expected_structure(document, spec)
+    if failures:
+        print("Quality gate FAILED:", file=sys.stderr)
+        for failure in failures:
+            print(f"  - {failure}", file=sys.stderr)
+        return 1
+    print("Quality gate passed.")
     return 0
 
 
@@ -143,6 +185,22 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to the ingestion configuration YAML.",
     )
 
+    quality = subparsers.add_parser(
+        "quality-report",
+        help="Build a quality report for a canonical document (optionally check a spec).",
+    )
+    quality.add_argument("path", help="Path to the canonical document JSON file.")
+    quality.add_argument("--out", help="Write the report JSON here instead of stdout.")
+    quality.add_argument(
+        "--config",
+        default=DEFAULT_INGESTION_CONFIG,
+        help="Path to the ingestion configuration YAML (for quality thresholds).",
+    )
+    quality.add_argument(
+        "--expected",
+        help="Path to an expected-structure YAML; non-zero exit if the check fails.",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "validate-fixture":
@@ -153,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
         return _validate_manifest(args.path)
     if args.command == "ingest":
         return _ingest(args.manifest, args.document_id, args.source_root, args.config)
+    if args.command == "quality-report":
+        return _quality_report(args.path, args.out, args.config, args.expected)
 
     parser.error(f"Unknown command. {args.command} is not a valid command.")
     return 2

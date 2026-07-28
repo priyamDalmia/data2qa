@@ -48,3 +48,8 @@ data/
 
 # generated run outputs (manifests, datasets) — never commit
 outputs/
+
+# test fixtures and pdfs
+tests/fixtures/private/
+tests/fixtures/*.pdf
+!tests/fixtures/private/README.md
