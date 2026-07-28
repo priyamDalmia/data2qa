@@ -1,0 +1,38 @@
+# Ingestion configuration for single-manual Docling conversion (M1-S1).
+# Standard (born-digital) extraction first; OCR is an opt-in fallback.
+
+seed: 0
+
+extractor:
+  name: docling
+  # The resolved package version is recorded in the run manifest at runtime.
+
+pipeline:
+  do_ocr: false            # standard extraction; set true to enable Docling OCR
+  do_table_structure: true # recover table cell structure
+  ocr_language:            # used only when do_ocr is true
+    - en
+
+output:
+  root: outputs/ingest     # a per-document subdirectory is created under here
+
+
+# schema_version: "1"
+
+# pipeline:
+#   type: standard
+#   do_ocr: false
+#   do_table_structure: true
+#   generate_page_images: false
+#   generate_picture_images: false
+#   enable_remote_services: false
+
+# limits:
+#   max_num_pages: 500
+#   max_file_size_bytes: 104857600
+#   document_timeout_seconds: 600
+
+# output:
+#   root_dir: outputs/ingestion
+#   export_docling_json: true
+#   export_markdown: true

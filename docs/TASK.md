@@ -1,9 +1,6 @@
-# Current Task — M0-S2 Source Registry and Rights Metadata
+# Current Task — M1-S1 Single-Manual Docling Ingestion
 
-**Status:** Ready
-**Milestone:** 0 — research protocol and scaffolding
 **Depends on:** M0-S1 Canonical Provenance Slice
-**Target duration:** One small implementation iteration
 
 ## Objective
 

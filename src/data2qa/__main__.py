@@ -5,16 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from pydantic import ValidationError
 
 from data2qa.canonical import load_canonical_document
+from data2qa.ingestion.config import load_ingestion_config
+from data2qa.ingestion.pipeline import IngestionError, ingest_document
 from data2qa.source_registry import (
     load_manifest,
     manifest_content_hash,
     register_source,
 )
 from data2qa.utils import setup_logging
+
+DEFAULT_INGESTION_CONFIG = "configs/ingestion/default.yaml"
 
 _LOAD_ERRORS = (ValidationError, ValueError, OSError, json.JSONDecodeError)
 
@@ -52,9 +57,45 @@ def _validate_manifest(path: str) -> int:
         return 1
 
     print(f"Schema version: {manifest.schema_version}")
-    print(f"Source count: {len(manifest.sources)}")
+    print(f"Source (document) count: {len(manifest.sources)}")
     print(f"Manifest hash: {manifest_content_hash(manifest)}")
     return 0
+
+
+def _ingest(manifest: str, document_id: str, source_root: str, config_path: str) -> int:
+    try:
+        config = load_ingestion_config(config_path)
+        result = ingest_document(manifest, document_id, source_root, config)
+    except (IngestionError, *_LOAD_ERRORS) as error:
+        _write_ingestion_diagnostic(config_path, document_id, error)
+        print(f"Error ingesting {document_id}: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Document ID: {result.document.document_id}")
+    print(f"Element count: {len(result.document.elements)}")
+    print(f"Page count: {result.document.page_count}")
+    print(f"Output: {result.output_dir}")
+    return 0
+
+
+def _write_ingestion_diagnostic(config_path: str, document_id: str, error: Exception) -> None:
+    """Best-effort diagnostic report so a failed run leaves an inspectable artifact."""
+    try:
+        root = load_ingestion_config(config_path).output.root
+    except _LOAD_ERRORS:
+        return
+    out_dir = Path(root) / document_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    report = {
+        "document_id": document_id,
+        "status": "failed",
+        "error_type": type(error).__name__,
+        "error": str(error),
+    }
+    (out_dir / "ingestion_error.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -74,9 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Hash a local source file and register it into a source manifest.",
     )
     register.add_argument("path", help="Path to the local source file to register.")
-    register.add_argument(
-        "--metadata", help="Path to a JSON file of declared source metadata."
-    )
+    register.add_argument("--metadata", help="Path to a JSON file of declared source metadata.")
     register.add_argument(
         "--manifest", required=True, help="Path to the source manifest to create or update."
     )
@@ -87,6 +126,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     validate_manifest.add_argument("path", help="Path to the source manifest JSON file.")
 
+    ingest = subparsers.add_parser(
+        "ingest",
+        help="Convert one registered manual into a canonical document via Docling.",
+    )
+    ingest.add_argument("--manifest", required=True, help="Path to the source manifest.")
+    ingest.add_argument("--document-id", required=True, help="Registered document id to ingest.")
+    ingest.add_argument(
+        "--source-root",
+        required=True,
+        help="Directory containing the source file (resolved by its registered filename).",
+    )
+    ingest.add_argument(
+        "--config",
+        default=DEFAULT_INGESTION_CONFIG,
+        help="Path to the ingestion configuration YAML.",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "validate-fixture":
@@ -95,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         return _register_source(args.path, args.metadata, args.manifest)
     if args.command == "validate-manifest":
         return _validate_manifest(args.path)
+    if args.command == "ingest":
+        return _ingest(args.manifest, args.document_id, args.source_root, args.config)
 
     parser.error(f"Unknown command. {args.command} is not a valid command.")
     return 2
