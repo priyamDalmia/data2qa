@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "description": "A deterministic, provenance-preserving chunk of a canonical document.",
+  "properties": {
+    "chunk_config_version": {
+      "title": "Chunk Config Version",
+      "type": "string"
+    },
+    "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "chunk_index": {
+      "title": "Chunk Index",
+      "type": "integer"
+    },
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "element_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Element Ids",
+      "type": "array"
+    },
+    "heading_path": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Heading Path",
+      "type": "array"
+    },
+    "kind": {
+      "enum": [
+        "narrative",
+        "procedure",
+        "table"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "page_end": {
+      "title": "Page End",
+      "type": "integer"
+    },
+    "page_start": {
+      "title": "Page Start",
+      "type": "integer"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "token_count": {
+      "title": "Token Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "chunk_id",
+    "document_id",
+    "chunk_index",
+    "kind",
+    "heading_path",
+    "text",
+    "element_ids",
+    "page_start",
+    "page_end",
+    "token_count",
+    "chunk_config_version"
+  ],
+  "title": "CorpusChunk",
+  "type": "object"
+}

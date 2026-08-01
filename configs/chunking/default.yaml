@@ -1,0 +1,8 @@
+# Structure-aware chunking configuration (M1-S3).
+# Size is measured as a whitespace word count (deterministic, offline; no embeddings/LLM).
+
+version: chunk_v1        # bump when the chunking algorithm/parameters change meaningfully
+schema_version: "1"      # CorpusChunk schema version
+
+target_tokens: 220       # soft word target for narrative chunks
+min_chunk_tokens: 5      # merge a trivially small trailing narrative chunk into the previous

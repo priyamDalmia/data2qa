@@ -10,6 +10,8 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from data2qa.canonical import load_canonical_document
+from data2qa.chunking.config import load_chunk_config
+from data2qa.chunking.pipeline import run_chunking
 from data2qa.ingestion.config import load_ingestion_config
 from data2qa.ingestion.pipeline import IngestionError, ingest_document
 from data2qa.ingestion.quality import (
@@ -25,6 +27,7 @@ from data2qa.source_registry import (
 from data2qa.utils import setup_logging
 
 DEFAULT_INGESTION_CONFIG = "configs/ingestion/default.yaml"
+DEFAULT_CHUNK_CONFIG = "configs/chunking/default.yaml"
 
 _LOAD_ERRORS = (ValidationError, ValueError, OSError, json.JSONDecodeError)
 
@@ -120,6 +123,19 @@ def _quality_report(path: str, out: str | None, config_path: str, expected: str 
     return 0
 
 
+def _chunk(canonical_path: str, out: str, config_path: str) -> int:
+    try:
+        config = load_chunk_config(config_path)
+        result = run_chunking(canonical_path, config, out)
+    except _LOAD_ERRORS as error:
+        print(f"Error chunking {canonical_path}: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Chunk count: {len(result.chunks)}")
+    print(f"Output: {result.output_dir}")
+    return 0
+
+
 def _write_ingestion_diagnostic(config_path: str, document_id: str, error: Exception) -> None:
     """Best-effort diagnostic report so a failed run leaves an inspectable artifact."""
     try:
@@ -185,6 +201,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to the ingestion configuration YAML.",
     )
 
+    chunk = subparsers.add_parser(
+        "chunk",
+        help="Chunk a canonical document into deterministic corpus chunks (JSONL).",
+    )
+    chunk.add_argument("path", help="Path to the canonical document JSON file.")
+    chunk.add_argument("--out", required=True, help="Output directory for chunk artifacts.")
+    chunk.add_argument(
+        "--config",
+        default=DEFAULT_CHUNK_CONFIG,
+        help="Path to the chunking configuration YAML.",
+    )
+
     quality = subparsers.add_parser(
         "quality-report",
         help="Build a quality report for a canonical document (optionally check a spec).",
@@ -211,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         return _validate_manifest(args.path)
     if args.command == "ingest":
         return _ingest(args.manifest, args.document_id, args.source_root, args.config)
+    if args.command == "chunk":
+        return _chunk(args.path, args.out, args.config)
     if args.command == "quality-report":
         return _quality_report(args.path, args.out, args.config, args.expected)
 

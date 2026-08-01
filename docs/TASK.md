@@ -1,39 +1,32 @@
-# Current Task — M1-S2 Ingestion Quality Gate
+# Next Task — M1-S3 Structure-Aware Chunking
 
 **Status:** Draft
-**Depends on:** M1-S1
+**Depends on:** M1-S2
 
 ## Objective
 
-Detect extraction regressions before using the corpus for QA generation.
+Create deterministic, provenance-preserving chunks from canonical documents.
 
-## Scope
+## Required invariants
 
-- Add a small self-authored or redistribution-safe golden PDF containing:
-  - heading hierarchy;
-  - troubleshooting table;
-  - numbered procedure;
-  - warning;
-  - note;
-  - page transition.
-- Define expected structural assertions rather than snapshotting every character.
-- Generate a quality report with:
-  - declared and represented pages;
-  - elements by type;
-  - empty-page flags;
-  - low-text-density flags;
-  - warnings/procedures/tables detected;
-  - invalid reading-order references;
-  - extraction confidence summary when available.
+- Keep headings with their content.
+- Keep procedure steps in order.
+- Keep warnings and cautions with the qualified procedure or section.
+- Keep troubleshooting table rows with their column headings.
+- Preserve ordered element IDs and page ranges.
+- Do not use embeddings or an LLM.
 
 ## Acceptance criteria
 
-- [ ] Golden PDF provenance and licence are documented.
-- [ ] Tests fail when a critical warning, procedure, or table disappears.
-- [ ] Tests tolerate non-semantic extraction differences.
-- [ ] Quality report is machine-readable JSON.
-- [ ] No VLM fallback or manual correction UI is added.
+- [ ] Typed `CorpusChunk` model and generated JSON Schema exist.
+- [ ] Chunk IDs are deterministic.
+- [ ] Chunk configuration is versioned.
+- [ ] Normal narrative target size is configurable.
+- [ ] Complete procedures may exceed the normal target.
+- [ ] Golden tests cover procedure, warning, and table preservation.
+- [ ] JSONL export works; Parquet may be added only if needed.
+- [ ] No retrieval index is built.
 
 ## Exit gate
 
-The selected real manual and golden fixture pass the documented quality thresholds.
+The golden manual and one real manual produce manually acceptable chunks with complete provenance.
