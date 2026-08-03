@@ -1,155 +1,166 @@
-# Next Task — M2-S1 Common QA Contract
+# Next Task — M2-S2 Direct-Generation Baseline
 
 **Status:** Planned (awaiting approval to implement)
-**Depends on:** M1-S3 (complete)
+**Depends on:** M2-S1 (complete)
 
 ## Objective
 
-Define and validate the method-independent QA record before calling an LLM. This is the
-schema every generator (Direct / Ragas / ontology) must emit, so it is fixed before M2-S2.
+Generate a small, traceable Method A development dataset from the shared corpus.
 
-## Scope
+## Minimal design
 
-- Implement typed enums and `QARecord`.
-- Add deterministic QA identifiers.
-- Validate document, chunk, element, and page references against a corpus.
-- Add manually authored fixtures for:
-  - information lookup;
-  - procedure;
-  - troubleshooting;
-  - reverse-direction reasoning.
-- Generate JSON Schema from the Pydantic source of truth.
+- One provider/model adapter.
+- One versioned prompt family.
+- Two stages:
+  1. candidate fact identification;
+  2. QA construction.
+- Structured outputs validated immediately.
+- One small configuration and one fixed seed.
+- Evidence element IDs supplied to and returned by the generator.
+- All requests and responses logged without secrets.
 
-## Minimum validation
+## Initial run size
 
-- evidence is non-empty;
-- references exist;
-- pages agree with evidence elements;
-- QA type and answer format are supported;
-- hop count and graph path are consistent when present;
-- accepted records contain generator/prompt metadata or explicit `human` provenance;
-- split and group ID are present.
+Use one or two manuals and a small cap such as 20–50 candidate QAs. This is an engineering
+validation run, not the research comparison.
+
+## Acceptance criteria
+
+- [ ] Model SDK is isolated behind an adapter.
+- [ ] Prompt files have content hashes.
+- [ ] Generator model revision and parameters are recorded.
+- [ ] Failures/retries are explicit.
+- [ ] Invalid records are retained separately, not silently discarded.
+- [ ] Generated QAs conform to the common schema.
+- [ ] Generation can be resumed without duplicating successful records.
+- [ ] Cost/token usage is recorded when the provider exposes it.
+- [ ] No judge model is added.
 
 ## Exit gate
 
-At least one manually authored QA travels through:
-
-```text
-corpus -> QA validation -> JSONL export -> reload
-```
-
-No model call is permitted in this task.
+A small direct-generation run produces traceable QA records that can be manually reviewed.
 
 ## Assumptions
 
-- Operates purely on an already-validated `CanonicalDocument` plus its `chunks.jsonl`
-  (offline, deterministic; no model call, no new dependency).
-- The reference corpus for fixtures is the committed golden chunking fixture
-  (`doc_chunkgolden01`): `tests/fixtures/chunking/canonical_document.json` chunked with
-  `configs/chunking/default.yaml`.
-- Split assignment logic is deferred to M2-S3; M2-S1 only requires `split` and `group_id`
-  to be present (the contract), not to compute partitions.
-- `graph_path` is an optional field now (ontology paths arrive in M4); its consistency is
-  only checked when present.
+- Consumes the M2-S1 corpus (canonical document + `chunks.jsonl`) and emits `QARecord`s that
+  pass `data2qa.qa.validation.validate_qa`. No change to the QA contract.
+- No new dependency: `anthropic>=0.40` and `openai>=1.40` are already pinned; secrets load
+  from `.env` via `python-dotenv` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
+- Default tests run offline against a `FakeGenerator`; a live smoke test is opt-in
+  (`RUN_LLM=1` + a provider key), mirroring the `RUN_DOCLING` pattern.
 
 ## Design decisions (resolved)
 
-- **AnswerFormat vocabulary (minimal typed set):** `short_text`, `boolean`, `numeric`,
-  `ordered_steps`, `table`. Extend only when a later method needs a new format.
-- **Reference strictness (element-belongs-to-chunk):** an evidence `element_id` must exist
-  *and* be a member of its referenced `chunk_id`; enforces chunk↔element provenance.
+- **Two provider adapters:** OpenAI *and* Anthropic, both behind one `StructuredGenerator`
+  protocol; a `provider` config field selects one. Each SDK is imported lazily inside its own
+  adapter so importing the package never requires either SDK.
+- **Cheapest/fastest default model per provider** (configurable in `direct.yaml`, not source):
+  Anthropic `claude-haiku-4-5`; OpenAI `gpt-4o-mini`. The resolved model revision returned by
+  the API is recorded per run.
+- **Native structured output per provider:** Anthropic tool-use (forced tool schema); OpenAI
+  JSON-schema response format. The adapter returns a payload already parsed and validated
+  against the stage's Pydantic schema, so the pipeline is provider-agnostic.
 
 ## Plan
 
-### New package `src/data2qa/qa/`
+### New package `src/data2qa/generation/`
 
-- **`models.py`** — enums + records, all `ConfigDict(extra="forbid")`:
-  - `QAType`: `information_lookup`, `procedure_retrieval`, `troubleshooting`,
-    `sequential_reasoning`, `conditional_reasoning`, `reverse_direction_reasoning`.
-  - `ReasoningDirection`: `forward`, `reverse`.
-  - `AnswerFormat`: `short_text`, `boolean`, `numeric`, `ordered_steps`, `table`.
-  - `ProvenanceKind`: `human`, `model`.
-  - `EvidenceRef`: `document_id`, `chunk_id`, `element_ids: list[str]` (non-empty),
-    `pages: list[int]`.
-  - `QAProvenance`: `kind`, optional `model_id`, `prompt_id`, `prompt_version`.
-  - `QARecord`: `qa_id`, `qa_type`, `direction`, `answer_format`, `hop_count` (>=1),
-    `question`, `answer`, `evidence: list[EvidenceRef]` (non-empty),
-    `graph_path: list[str] | None`, `provenance`, `split`, `group_id`,
-    `qa_config_version`, `schema_version`.
-  - `qa_record_json_schema()`.
-- **`src/data2qa/ids.py` (edit)** — add
-  `qa_id(question, answer, evidence) -> "qa_<sha16>"`, content-addressed like the existing
-  helpers.
-- **`corpus.py`** — `Corpus` index built from a canonical document + its `chunks.jsonl`
-  (`document_id`, element -> page map, `chunk_id` -> member `element_ids`);
-  `load_corpus(canonical_path, chunks_path)`.
-- **`validation.py`** — `validate_qa(record, corpus) -> list[str]` with one check per
-  "Minimum validation" bullet: non-empty evidence; document/chunk resolve and each
-  `element_id` is a member of its `chunk_id`; `pages` equal the referenced elements' page
-  numbers; enum-supported type & format; `hop_count == len(graph_path) - 1` when
-  `graph_path` present; provenance completeness (`human`, or `model` with `model_id` +
-  `prompt_id`); `split` and `group_id` non-empty; `qa_id` equals recomputed derivation.
-  Plus `validate_records`.
-- **`export.py`** — `write_qa_jsonl` / `load_qa_jsonl` (deterministic sorted-key JSONL,
-  round-trips).
+- **`adapter.py`** — the LLM boundary (the only place `anthropic`/`openai` are imported,
+  lazily inside each adapter):
+  - `LLMRequest` (system, user prompt, output schema, `max_tokens`, temperature, seed) and
+    `LLMResponse` (validated `payload: dict`, raw text, `usage` in/out tokens, `stop_reason`,
+    resolved `model_revision`) dataclasses.
+  - `StructuredGenerator` Protocol: `generate(request) -> LLMResponse`.
+  - `AnthropicGenerator` and `OpenAIGenerator` concrete adapters (env-based keys, never logged).
+  - `FakeGenerator` for offline deterministic tests.
+  - `build_generator(config)` factory selecting the provider.
+- **`prompts.py` + `prompts/direct/*.md`** — versioned prompt family; `load_prompt(name)`
+  returns text + SHA-256 content hash + id. Stage-1 (`stage1_candidates`) and stage-2
+  (`stage2_qa`) templates plus a `system` prompt live on disk, not in source.
+- **`config.py`** — `GenerationConfig` (`extra="forbid"`): `provider`, `model`, `temperature`,
+  `max_tokens`, `seed`, `prompt_family_version`, `max_candidates`, `max_retries`, default
+  `split`/`group_id` policy; `resolved()`, `config_hash()`, `load_generation_config`.
+- **`schemas.py`** — stage outputs (`extra="forbid"`): `CandidateFact` (chunk_id, claim,
+  supporting `element_ids`) and `GeneratedQA` (question, answer, qa_type, direction,
+  answer_format, hop_count, evidence element_ids, optional graph_path). A completion step maps
+  `GeneratedQA` -> `QARecord` with computed `qa_id`,
+  `provenance(kind=model, model_id, prompt_id, prompt_version)`, `split`, `group_id`, and the
+  config version.
+- **`pipeline.py`** — `run_direct_generation(canonical_path, chunks_path, config, generator,
+  output_dir)`:
+  1. Load corpus (reuse `qa.corpus.load_corpus`); iterate chunks in deterministic order,
+     capped at `max_candidates`.
+  2. Stage 1: per chunk, request candidate facts (structured) grounded in the chunk's
+     element ids.
+  3. Stage 2: per candidate, request a schema-valid QA; complete it into a `QARecord`.
+  4. Validate immediately: valid -> `qa.jsonl`; invalid -> `rejected.jsonl` with reasons
+     (retained, not discarded).
+  5. Explicit, bounded retries on transient errors; every attempt logged to `requests.jsonl`
+     with the key redacted (model revision, usage tokens, stop_reason, latency).
+  6. Resumable: skip candidates whose deterministic `qa_id` is already accepted (idempotent
+     append).
+  7. `run_manifest.json`: commit, config hash, prompt-family version + prompt content hashes,
+     provider + resolved model revision, seed, source hash, corpus paths, counts
+     (candidates/accepted/rejected), token/cost totals, output location.
+- **CLI** `generate-direct --canonical <json> --chunks <jsonl> --out <dir>
+  [--config configs/generation/direct.yaml] [--limit N]`, following the existing subcommand +
+  `_LOAD_ERRORS` pattern; builds the real generator via `build_generator`.
 
-### Config, schema, CLI, fixtures
+### Config, prompts, tests
 
-- `configs/qa/default.yaml` — `qa_config_version`, `schema_version` (params in config).
-- `schemas/qa_record.schema.json` — committed generated schema; a test keeps it current.
-- CLI `qa-validate --canonical <json> --chunks <jsonl> --qa <dir-or-jsonl> --out <dir>` —
-  loads corpus, validates, writes `qa.jsonl` + `validation_report.json` +
-  `run_manifest.json` (commit, config hash+version, source hash, counts, seed, output
-  location); non-zero exit on any failure. Follows the existing subcommand + `_LOAD_ERRORS`
-  pattern.
-- `tests/fixtures/qa/*.json` — 4 hand-authored QAs (information lookup, procedure,
-  troubleshooting, reverse-direction) referencing `doc_chunkgolden01`.
+- `configs/generation/direct.yaml` (provider, per-provider default model, params).
+- `prompts/direct/{system,stage1_candidates,stage2_qa}.md`.
+- `tests/test_generation.py` (offline `FakeGenerator`): adapter boundary holds (importing the
+  package imports neither SDK); two-stage flow yields schema-valid `QARecord`s that pass
+  `validate_qa` against the golden corpus; invalid stage-2 output routes to `rejected.jsonl`;
+  prompt content hashes recorded in the manifest; provenance + deterministic `qa_id` stamped;
+  a second run over the same inputs adds no duplicate accepted records; `requests.jsonl`
+  contains no API key; token totals recorded. Opt-in live smoke test guarded by `RUN_LLM=1` +
+  a provider key.
 
 ### Reused
 
-`load_canonical_document`, `CorpusChunk`, `sha256_text`, the git-commit / run-manifest /
-JSON-writing and JSONL patterns from `ingestion/` and `chunking/`, CLI dispatch +
-`_LOAD_ERRORS`.
+`qa.models`/`compute_qa_id`, `qa.validation`, `qa.corpus`, `qa.export.write_qa_jsonl`, the
+config-hash / run-manifest / git-commit / JSON-writing patterns, CLI dispatch + `_LOAD_ERRORS`.
 
-**No new dependencies; no model call.**
+**No new dependency; no judge model.**
 
 ## Files affected
 
-- New: `src/data2qa/qa/{__init__,models,corpus,validation,export}.py`,
-  `configs/qa/default.yaml`, `schemas/qa_record.schema.json`,
-  `tests/fixtures/qa/*.json`, `tests/test_qa.py`.
-- Edit: `src/data2qa/ids.py` (+`qa_id`), `src/data2qa/__main__.py` (+`qa-validate`).
+- New: `src/data2qa/generation/{__init__,adapter,prompts,config,schemas,pipeline}.py`,
+  `configs/generation/direct.yaml`, `prompts/direct/{system,stage1_candidates,stage2_qa}.md`,
+  `tests/test_generation.py`.
+- Edit: `src/data2qa/__main__.py` (+`generate-direct`).
 
-## Acceptance tests (`tests/test_qa.py`)
+## Acceptance tests (`tests/test_generation.py`)
 
-- The 4 hand-authored fixtures validate clean against the golden corpus.
-- Targeted invalid cases each surface exactly the expected failure: empty evidence;
-  dangling element ref; element not a member of its chunk; page/element mismatch; `model`
-  provenance missing `prompt_id`; missing `split`/`group_id`; tampered `qa_id`; `graph_path`
-  inconsistent with `hop_count`.
-- Committed `schemas/qa_record.schema.json` equals `qa_record_json_schema()`.
-- **Exit gate:** corpus -> validate -> `qa.jsonl` export -> reload yields records identical
-  to the originals.
+- Importing `data2qa.generation` triggers no `anthropic`/`openai` import (adapter boundary).
+- `FakeGenerator` two-stage run produces `QARecord`s that validate clean against the golden
+  corpus and are written to `qa.jsonl`.
+- A malformed / unsupported stage-2 output is written to `rejected.jsonl` with reasons and is
+  absent from `qa.jsonl`.
+- Prompt content hashes and provider/model revision appear in `run_manifest.json`.
+- Re-running over identical inputs produces no duplicate accepted `qa_id`s (resumable).
+- `requests.jsonl` never contains the API key; token usage totals are recorded.
 
 ## Verification
 
 ```bash
 uv run --extra dev ruff check .
 uv run --extra dev pytest -q
-uv run data2qa qa-validate \
+# live smoke (opt-in):
+RUN_LLM=1 uv run data2qa generate-direct \
   --canonical tests/fixtures/chunking/canonical_document.json \
-  --chunks <chunks.jsonl from `data2qa chunk`> \
-  --qa tests/fixtures/qa \
-  --out outputs/qa/demo
+  --chunks <chunks.jsonl> --out outputs/generation/demo --limit 5
 ```
 
-Expected: tests green (incl. schema-currency and exit-gate round-trip); the CLI validates
-the fixtures and writes `qa.jsonl` + `validation_report.json` + `run_manifest.json`.
+Expected: tests green (offline); with a key + `RUN_LLM=1`, a small run writes `qa.jsonl`,
+`rejected.jsonl`, `requests.jsonl`, and `run_manifest.json` with full provenance.
 
 ## Open questions to record (not solved here)
 
-- `qa_type` vs `answer_format` compatibility matrix (e.g. troubleshooting -> `ordered_steps`)
-  is not enforced yet; add if a method produces mismatches.
-- `hop_count`/`graph_path` semantics are provisional until the ontology (M4) fixes edge
-  meaning.
-- Split assignment (product family/model/manual per DESIGN §10) is deferred to M2-S3.
+- Cheapest/fastest OpenAI model id may change; kept in config so it is a one-line update.
+- Prompt-family design (few-shot vs zero-shot, per-`qa_type` templates) is minimal here and
+  will be revisited when quality is measured (M2-S3 review, DESIGN.md §9).
+- Cost accounting depends on provider-exposed usage fields; recorded when available, otherwise
+  left null.

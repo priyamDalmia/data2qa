@@ -1,0 +1,17 @@
+# Direct-generation (Method A) configuration (M2-S2).
+# Cheapest/fastest model per provider by default; override `model` for a stronger run.
+# Secrets (ANTHROPIC_API_KEY / OPENAI_API_KEY) load from the environment, never here.
+
+provider: anthropic        # anthropic | openai
+model:                     # null -> provider default (claude-haiku-4-5 / gpt-4o-mini)
+temperature: 0.0
+max_tokens: 1024
+seed: 0
+
+prompt_family_version: direct_v1
+
+max_candidates: 30         # total QA candidates attempted per run (engineering validation)
+max_candidates_per_chunk: 3
+max_retries: 2             # extra structured-output attempts on malformed/invalid payloads
+
+split: dev

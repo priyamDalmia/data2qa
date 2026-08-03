@@ -19,6 +19,9 @@ from data2qa.ingestion.quality import (
     check_expected_structure,
     load_expected_structure,
 )
+from data2qa.generation.adapter import build_generator
+from data2qa.generation.config import load_generation_config
+from data2qa.generation.pipeline import run_direct_generation
 from data2qa.qa.config import load_qa_config
 from data2qa.qa.pipeline import run_qa_validation
 from data2qa.source_registry import (
@@ -31,6 +34,7 @@ from data2qa.utils import setup_logging
 DEFAULT_INGESTION_CONFIG = "configs/ingestion/default.yaml"
 DEFAULT_CHUNK_CONFIG = "configs/chunking/default.yaml"
 DEFAULT_QA_CONFIG = "configs/qa/default.yaml"
+DEFAULT_GENERATION_CONFIG = "configs/generation/direct.yaml"
 
 _LOAD_ERRORS = (ValidationError, ValueError, OSError, json.JSONDecodeError)
 
@@ -159,6 +163,23 @@ def _qa_validate(canonical: str, chunks: str, qa: str, out: str, config_path: st
     return 0
 
 
+def _generate_direct(canonical: str, chunks: str, out: str, config_path: str, limit: int | None) -> int:
+    try:
+        config = load_generation_config(config_path)
+        if limit is not None:
+            config = config.model_copy(update={"max_candidates": limit})
+        generator = build_generator(config)
+        result = run_direct_generation(canonical, chunks, config, generator, out)
+    except _LOAD_ERRORS as error:
+        print(f"Error generating QA records: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Accepted: {len(result.accepted)}")
+    print(f"Rejected: {len(result.rejected)}")
+    print(f"Output: {result.output_dir}")
+    return 0
+
+
 def _write_ingestion_diagnostic(config_path: str, document_id: str, error: Exception) -> None:
     """Best-effort diagnostic report so a failed run leaves an inspectable artifact."""
     try:
@@ -256,6 +277,26 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to the QA configuration YAML.",
     )
 
+    generate = subparsers.add_parser(
+        "generate-direct",
+        help="Generate a direct-baseline QA dataset (Method A) from a corpus via an LLM.",
+    )
+    generate.add_argument(
+        "--canonical", required=True, help="Path to the canonical document JSON file."
+    )
+    generate.add_argument(
+        "--chunks", required=True, help="Path to the corpus chunks.jsonl for that document."
+    )
+    generate.add_argument("--out", required=True, help="Output directory for generation artifacts.")
+    generate.add_argument(
+        "--config",
+        default=DEFAULT_GENERATION_CONFIG,
+        help="Path to the direct-generation configuration YAML.",
+    )
+    generate.add_argument(
+        "--limit", type=int, help="Override max_candidates for this run (small smoke runs)."
+    )
+
     quality = subparsers.add_parser(
         "quality-report",
         help="Build a quality report for a canonical document (optionally check a spec).",
@@ -286,6 +327,8 @@ def main(argv: list[str] | None = None) -> int:
         return _chunk(args.path, args.out, args.config)
     if args.command == "qa-validate":
         return _qa_validate(args.canonical, args.chunks, args.qa, args.out, args.config)
+    if args.command == "generate-direct":
+        return _generate_direct(args.canonical, args.chunks, args.out, args.config, args.limit)
     if args.command == "quality-report":
         return _quality_report(args.path, args.out, args.config, args.expected)
 
