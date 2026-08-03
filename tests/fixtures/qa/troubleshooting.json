@@ -1,0 +1,32 @@
+{
+  "answer": "No mains power; restore the supply.",
+  "answer_format": "short_text",
+  "direction": "forward",
+  "evidence": [
+    {
+      "chunk_id": "doc_chunkgolden01::c0001",
+      "document_id": "doc_chunkgolden01",
+      "element_ids": [
+        "el_table"
+      ],
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "graph_path": null,
+  "group_id": "doc_chunkgolden01",
+  "hop_count": 1,
+  "provenance": {
+    "kind": "human",
+    "model_id": null,
+    "prompt_id": null,
+    "prompt_version": null
+  },
+  "qa_config_version": "qa_v1",
+  "qa_id": "qa_0322628174f753ed",
+  "qa_type": "troubleshooting",
+  "question": "If the pump does not start, what possible cause should be checked first?",
+  "schema_version": "1",
+  "split": "dev"
+}

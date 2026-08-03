@@ -141,5 +141,5 @@ def test_cli_register_then_validate(tmp_path: Path, capsys: pytest.CaptureFixtur
     rc = main(["validate-manifest", str(manifest)])
     assert rc == 0
     out = capsys.readouterr().out.lower()
-    assert "source count" in out
+    assert "source (document) count" in out
     assert "manifest hash" in out

@@ -1,0 +1,32 @@
+{
+  "answer": "No start due to no mains power.",
+  "answer_format": "short_text",
+  "direction": "reverse",
+  "evidence": [
+    {
+      "chunk_id": "doc_chunkgolden01::c0001",
+      "document_id": "doc_chunkgolden01",
+      "element_ids": [
+        "el_table"
+      ],
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "graph_path": null,
+  "group_id": "doc_chunkgolden01",
+  "hop_count": 1,
+  "provenance": {
+    "kind": "human",
+    "model_id": null,
+    "prompt_id": null,
+    "prompt_version": null
+  },
+  "qa_config_version": "qa_v1",
+  "qa_id": "qa_052d67330b9da1b7",
+  "qa_type": "reverse_direction_reasoning",
+  "question": "Restoring the mains supply is the corrective action for which symptom?",
+  "schema_version": "1",
+  "split": "dev"
+}

@@ -1,0 +1,32 @@
+{
+  "answer": "The motor does not rotate when the start command is issued.",
+  "answer_format": "short_text",
+  "direction": "forward",
+  "evidence": [
+    {
+      "chunk_id": "doc_chunkgolden01::c0000",
+      "document_id": "doc_chunkgolden01",
+      "element_ids": [
+        "el_symptom"
+      ],
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "graph_path": null,
+  "group_id": "doc_chunkgolden01",
+  "hop_count": 1,
+  "provenance": {
+    "kind": "human",
+    "model_id": null,
+    "prompt_id": null,
+    "prompt_version": null
+  },
+  "qa_config_version": "qa_v1",
+  "qa_id": "qa_5947c9f1e639a8f0",
+  "qa_type": "information_lookup",
+  "question": "What symptom indicates the motor fault described in the troubleshooting section?",
+  "schema_version": "1",
+  "split": "dev"
+}

@@ -1,0 +1,5 @@
+# Common QA contract configuration (M2-S1).
+# Deterministic, offline; no model call in this task.
+
+qa_config_version: qa_v1  # bump when the QA contract/validation semantics change meaningfully
+schema_version: "1"       # QARecord schema version

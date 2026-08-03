@@ -1,0 +1,35 @@
+{
+  "answer": "1. Verify the mains connection at the terminal block. 2. Reconnect the power supply if it is disconnected. 3. Reset the controller and press the start button. 4. Confirm the motor reaches rated speed.",
+  "answer_format": "ordered_steps",
+  "direction": "forward",
+  "evidence": [
+    {
+      "chunk_id": "doc_chunkgolden01::c0002",
+      "document_id": "doc_chunkgolden01",
+      "element_ids": [
+        "el_step_1",
+        "el_step_2",
+        "el_step_3",
+        "el_step_4"
+      ],
+      "pages": [
+        2
+      ]
+    }
+  ],
+  "graph_path": null,
+  "group_id": "doc_chunkgolden01",
+  "hop_count": 1,
+  "provenance": {
+    "kind": "human",
+    "model_id": null,
+    "prompt_id": null,
+    "prompt_version": null
+  },
+  "qa_config_version": "qa_v1",
+  "qa_id": "qa_332043004e0da2f9",
+  "qa_type": "procedure_retrieval",
+  "question": "What are the steps of the restart procedure?",
+  "schema_version": "1",
+  "split": "dev"
+}

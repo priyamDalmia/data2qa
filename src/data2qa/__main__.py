@@ -19,6 +19,8 @@ from data2qa.ingestion.quality import (
     check_expected_structure,
     load_expected_structure,
 )
+from data2qa.qa.config import load_qa_config
+from data2qa.qa.pipeline import run_qa_validation
 from data2qa.source_registry import (
     load_manifest,
     manifest_content_hash,
@@ -28,6 +30,7 @@ from data2qa.utils import setup_logging
 
 DEFAULT_INGESTION_CONFIG = "configs/ingestion/default.yaml"
 DEFAULT_CHUNK_CONFIG = "configs/chunking/default.yaml"
+DEFAULT_QA_CONFIG = "configs/qa/default.yaml"
 
 _LOAD_ERRORS = (ValidationError, ValueError, OSError, json.JSONDecodeError)
 
@@ -136,6 +139,26 @@ def _chunk(canonical_path: str, out: str, config_path: str) -> int:
     return 0
 
 
+def _qa_validate(canonical: str, chunks: str, qa: str, out: str, config_path: str) -> int:
+    try:
+        config = load_qa_config(config_path)
+        result = run_qa_validation(canonical, chunks, qa, config, out)
+    except _LOAD_ERRORS as error:
+        print(f"Error validating QA records: {error}", file=sys.stderr)
+        return 1
+
+    print(f"QA count: {len(result.records)}")
+    print(f"Output: {result.output_dir}")
+    if not result.ok:
+        print("QA validation FAILED:", file=sys.stderr)
+        for qa_id, failures in sorted(result.report.items()):
+            for failure in failures:
+                print(f"  - {qa_id}: {failure}", file=sys.stderr)
+        return 1
+    print("QA validation passed.")
+    return 0
+
+
 def _write_ingestion_diagnostic(config_path: str, document_id: str, error: Exception) -> None:
     """Best-effort diagnostic report so a failed run leaves an inspectable artifact."""
     try:
@@ -213,6 +236,26 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to the chunking configuration YAML.",
     )
 
+    qa_validate = subparsers.add_parser(
+        "qa-validate",
+        help="Validate hand-authored QA records against a corpus and export them to JSONL.",
+    )
+    qa_validate.add_argument(
+        "--canonical", required=True, help="Path to the canonical document JSON file."
+    )
+    qa_validate.add_argument(
+        "--chunks", required=True, help="Path to the corpus chunks.jsonl for that document."
+    )
+    qa_validate.add_argument(
+        "--qa", required=True, help="Path to a directory of QA JSON files or a QA JSONL file."
+    )
+    qa_validate.add_argument("--out", required=True, help="Output directory for QA artifacts.")
+    qa_validate.add_argument(
+        "--config",
+        default=DEFAULT_QA_CONFIG,
+        help="Path to the QA configuration YAML.",
+    )
+
     quality = subparsers.add_parser(
         "quality-report",
         help="Build a quality report for a canonical document (optionally check a spec).",
@@ -241,6 +284,8 @@ def main(argv: list[str] | None = None) -> int:
         return _ingest(args.manifest, args.document_id, args.source_root, args.config)
     if args.command == "chunk":
         return _chunk(args.path, args.out, args.config)
+    if args.command == "qa-validate":
+        return _qa_validate(args.canonical, args.chunks, args.qa, args.out, args.config)
     if args.command == "quality-report":
         return _quality_report(args.path, args.out, args.config, args.expected)
 

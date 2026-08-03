@@ -1,8 +1,8 @@
 # Data2QA Research Roadmap
 
-Current phase: Milestone 1 — Ingestion and corpus construction
-Current status: M1-S1 complete
-Next task: M1-S2 — Ingestion quality gate and golden regression
+Current phase: Milestone 2 — Common QA contract and direct baseline
+Current status: M1-S3 complete (Gate B met)
+Next task: M2-S1 — Common QA contract
 
 | ID | Task | Main output | New external dependency | Exit gate |
 |---|---|---|---|---|

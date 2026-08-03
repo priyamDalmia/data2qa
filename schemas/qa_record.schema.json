@@ -1,0 +1,219 @@
+{
+  "$defs": {
+    "AnswerFormat": {
+      "description": "Minimal typed answer vocabulary; extend only when a method needs a new format.",
+      "enum": [
+        "short_text",
+        "boolean",
+        "numeric",
+        "ordered_steps",
+        "table"
+      ],
+      "title": "AnswerFormat",
+      "type": "string"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "A reference from a QA into the corpus. Element ids are ordered; pages follow them.",
+      "properties": {
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "element_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Element Ids",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document_id",
+        "chunk_id",
+        "element_ids",
+        "pages"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "ProvenanceKind": {
+      "enum": [
+        "human",
+        "model"
+      ],
+      "title": "ProvenanceKind",
+      "type": "string"
+    },
+    "QAProvenance": {
+      "additionalProperties": false,
+      "description": "Who produced the QA. Completeness (model -> model_id + prompt_id) is checked in\n:mod:`data2qa.qa.validation` so it surfaces as a validation message, not a hard error.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ProvenanceKind"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "prompt_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Id"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Version"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "QAProvenance",
+      "type": "object"
+    },
+    "QAType": {
+      "description": "QA taxonomy (DESIGN.md §8).",
+      "enum": [
+        "information_lookup",
+        "procedure_retrieval",
+        "troubleshooting",
+        "sequential_reasoning",
+        "conditional_reasoning",
+        "reverse_direction_reasoning"
+      ],
+      "title": "QAType",
+      "type": "string"
+    },
+    "ReasoningDirection": {
+      "enum": [
+        "forward",
+        "reverse"
+      ],
+      "title": "ReasoningDirection",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A single method-independent QA record with grounded evidence and provenance.",
+  "properties": {
+    "answer": {
+      "title": "Answer",
+      "type": "string"
+    },
+    "answer_format": {
+      "$ref": "#/$defs/AnswerFormat"
+    },
+    "direction": {
+      "$ref": "#/$defs/ReasoningDirection"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "graph_path": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Graph Path"
+    },
+    "group_id": {
+      "title": "Group Id",
+      "type": "string"
+    },
+    "hop_count": {
+      "minimum": 1,
+      "title": "Hop Count",
+      "type": "integer"
+    },
+    "provenance": {
+      "$ref": "#/$defs/QAProvenance"
+    },
+    "qa_config_version": {
+      "title": "Qa Config Version",
+      "type": "string"
+    },
+    "qa_id": {
+      "title": "Qa Id",
+      "type": "string"
+    },
+    "qa_type": {
+      "$ref": "#/$defs/QAType"
+    },
+    "question": {
+      "title": "Question",
+      "type": "string"
+    },
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "split": {
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "required": [
+    "qa_id",
+    "qa_type",
+    "direction",
+    "answer_format",
+    "hop_count",
+    "question",
+    "answer",
+    "evidence",
+    "provenance",
+    "split",
+    "group_id",
+    "qa_config_version",
+    "schema_version"
+  ],
+  "title": "QARecord",
+  "type": "object"
+}
